@@ -1,105 +1,135 @@
 import { Platform } from "react-native";
 
-const tintColorLight = "#007AFF";
-const tintColorDark = "#0A84FF";
+const primaryTeal = "#14B8A6";
+const primaryTealDark = "#0D9488";
 
 export const Colors = {
   light: {
-    text: "#11181C",
+    text: "#111827",
+    textSecondary: "#6B7280",
     buttonText: "#FFFFFF",
-    tabIconDefault: "#687076",
-    tabIconSelected: tintColorLight,
-    link: "#007AFF",
-    backgroundRoot: "#FFFFFF", // Elevation 0
-    backgroundDefault: "#F2F2F2", // Elevation 1
-    backgroundSecondary: "#E6E6E6", // Elevation 2
-    backgroundTertiary: "#D9D9D9", // Elevation 3
+    tabIconDefault: "#6B7280",
+    tabIconSelected: primaryTeal,
+    link: primaryTeal,
+    backgroundRoot: "#FFFFFF",
+    backgroundDefault: "#F9FAFB",
+    backgroundSecondary: "#F3F4F6",
+    backgroundTertiary: "#E5E7EB",
+    border: "#E5E7EB",
+    primary: primaryTeal,
+    primaryDark: primaryTealDark,
+    debit: "#EF4444",
+    credit: "#10B981",
+    warning: "#F59E0B",
+    info: "#3B82F6",
   },
   dark: {
-    text: "#ECEDEE",
+    text: "#F9FAFB",
+    textSecondary: "#9CA3AF",
     buttonText: "#FFFFFF",
-    tabIconDefault: "#9BA1A6",
-    tabIconSelected: tintColorDark,
-    link: "#0A84FF",
-    backgroundRoot: "#1F2123", // Elevation 0
-    backgroundDefault: "#2A2C2E", // Elevation 1
-    backgroundSecondary: "#353739", // Elevation 2
-    backgroundTertiary: "#404244", // Elevation 3
+    tabIconDefault: "#9CA3AF",
+    tabIconSelected: primaryTeal,
+    link: primaryTeal,
+    backgroundRoot: "#111827",
+    backgroundDefault: "#1F2937",
+    backgroundSecondary: "#374151",
+    backgroundTertiary: "#4B5563",
+    border: "#374151",
+    primary: primaryTeal,
+    primaryDark: primaryTealDark,
+    debit: "#EF4444",
+    credit: "#10B981",
+    warning: "#F59E0B",
+    info: "#3B82F6",
   },
 };
 
 export const Spacing = {
   xs: 4,
   sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
-  "2xl": 24,
-  "3xl": 32,
-  "4xl": 40,
-  "5xl": 48,
+  md: 16,
+  lg: 24,
+  xl: 32,
+  xxl: 48,
   inputHeight: 48,
   buttonHeight: 52,
+  fabSize: 56,
 };
 
 export const BorderRadius = {
-  xs: 8,
-  sm: 12,
-  md: 18,
-  lg: 24,
-  xl: 30,
-  "2xl": 40,
-  "3xl": 50,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  "2xl": 28,
   full: 9999,
 };
 
 export const Typography = {
+  largeTitle: {
+    fontSize: 34,
+    fontWeight: "700" as const,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "600" as const,
+  },
+  headline: {
+    fontSize: 17,
+    fontWeight: "600" as const,
+  },
+  body: {
+    fontSize: 17,
+    fontWeight: "400" as const,
+  },
+  callout: {
+    fontSize: 16,
+    fontWeight: "400" as const,
+  },
+  subheadline: {
+    fontSize: 15,
+    fontWeight: "400" as const,
+  },
+  footnote: {
+    fontSize: 13,
+    fontWeight: "400" as const,
+  },
+  caption: {
+    fontSize: 12,
+    fontWeight: "400" as const,
+  },
   h1: {
-    fontSize: 32,
-    lineHeight: 40,
+    fontSize: 34,
     fontWeight: "700" as const,
   },
   h2: {
     fontSize: 28,
-    lineHeight: 36,
-    fontWeight: "700" as const,
+    fontWeight: "600" as const,
   },
   h3: {
     fontSize: 24,
-    lineHeight: 32,
     fontWeight: "600" as const,
   },
   h4: {
     fontSize: 20,
-    lineHeight: 28,
     fontWeight: "600" as const,
-  },
-  body: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: "400" as const,
   },
   small: {
     fontSize: 14,
-    lineHeight: 20,
     fontWeight: "400" as const,
   },
   link: {
     fontSize: 16,
-    lineHeight: 24,
     fontWeight: "400" as const,
   },
 };
 
 export const Fonts = Platform.select({
   ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
     sans: "system-ui",
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: "ui-serif",
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: "ui-rounded",
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
     mono: "ui-monospace",
   },
   default: {
@@ -116,3 +146,33 @@ export const Fonts = Platform.select({
     mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
   },
 });
+
+export const CategoryIcons: Record<string, string> = {
+  food: "coffee",
+  transportation: "truck",
+  shopping: "shopping-bag",
+  bills: "zap",
+  entertainment: "film",
+  healthcare: "heart",
+  education: "book",
+  travel: "map-pin",
+  groceries: "shopping-cart",
+  personal: "scissors",
+  investments: "trending-up",
+  other: "grid",
+};
+
+export const CategoryColors: Record<string, string> = {
+  food: "#F97316",
+  transportation: "#3B82F6",
+  shopping: "#EC4899",
+  bills: "#F59E0B",
+  entertainment: "#8B5CF6",
+  healthcare: "#EF4444",
+  education: "#06B6D4",
+  travel: "#10B981",
+  groceries: "#84CC16",
+  personal: "#F472B6",
+  investments: "#14B8A6",
+  other: "#6B7280",
+};

@@ -1,12 +1,17 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import MainTabNavigator from "@/navigation/MainTabNavigator";
-import ModalScreen from "@/screens/ModalScreen";
+import AddTransactionScreen from "@/screens/AddTransactionScreen";
+import ImportSMSScreen from "@/screens/ImportSMSScreen";
+import TransactionDetailScreen from "@/screens/TransactionDetailScreen";
 import { useScreenOptions } from "@/hooks/useScreenOptions";
+import { Transaction } from "@/types/transaction";
 
 export type RootStackParamList = {
   Main: undefined;
-  Modal: undefined;
+  AddTransaction: { transaction?: Transaction } | undefined;
+  ImportSMS: undefined;
+  TransactionDetail: { transaction: Transaction };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -22,11 +27,27 @@ export default function RootStackNavigator() {
         options={{ headerShown: false }}
       />
       <Stack.Screen
-        name="Modal"
-        component={ModalScreen}
+        name="AddTransaction"
+        component={AddTransactionScreen}
         options={{
           presentation: "modal",
-          headerTitle: "Modal",
+          headerTitle: "Add Transaction",
+        }}
+      />
+      <Stack.Screen
+        name="ImportSMS"
+        component={ImportSMSScreen}
+        options={{
+          presentation: "modal",
+          headerTitle: "Import from SMS",
+        }}
+      />
+      <Stack.Screen
+        name="TransactionDetail"
+        component={TransactionDetailScreen}
+        options={{
+          presentation: "modal",
+          headerTitle: "Transaction Details",
         }}
       />
     </Stack.Navigator>
