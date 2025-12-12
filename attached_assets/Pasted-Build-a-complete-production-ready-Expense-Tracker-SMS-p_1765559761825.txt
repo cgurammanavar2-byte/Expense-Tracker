@@ -1,0 +1,280 @@
+Build a complete, production-ready Expense Tracker (SMS-powered) with the following deliverables and requirements. Produce working code, tests, a README for each component, and step-by-step setup/deploy instructions for Replit and for building mobile apps (Android APK and iOS TestFlight/AdHoc). Include seed data, parser tests, and CI-friendly run scripts. Provide clean, documented code, and a final ZIP/repo layout.
+
+Project summary (one line)
+
+Companion mobile apps (Android Kotlin + iOS Swift/SwiftUI) collect payment/transaction SMS (Android via SMS permission; iOS via Share Extension / manual import), parse transaction details, deduplicate and securely upload parsed records to a Replit-hosted Node.js + Express backend with SQLite (or Postgres) and a React dashboard for review, corrections, categorisation and export.
+
+High-level architecture
+
+Android (Kotlin): runtime permission flow for RECEIVE_SMS and READ_SMS, BroadcastReceiver for incoming SMS, inbox importer (on-demand), local parser, preview UI, upload parsed JSON to backend with X-DEVICE-KEY.
+
+iOS (Swift + SwiftUI): Share Extension (Messages share), manual paste/import, optional CSV/text upload from exported SMS, preview UI and upload parsed JSON to backend with X-DEVICE-KEY. Explicitly show platform limitations: iOS cannot read SMS inbox automatically.
+
+Backend (Node.js + Express): REST API, device auth, dedupe, parsing template management, storage, export, account deletion. Use SQLite for Replit-friendly default; Postgres option in environment.
+
+Frontend (React): dashboard with transactions table, filters, charts, payee/category management, inline edit and bulk operations, CSV/JSON export, device management.
+
+Tests: unit tests for parser (20+ varied SMS samples), integration tests for import endpoint, basic UI tests for critical flows.
+
+Non-functional requirements
+
+All network traffic over HTTPS. Backend must validate device key. Rate-limit import endpoint.
+
+Mask sensitive fields (account numbers) at rest by default; store unmasked only after explicit consent.
+
+Provide "Delete my data" endpoint and UI.
+
+Provide opt-in sync; support local-only mode (no cloud) for privacy-first users.
+
+Localization-ready (strings externalized), default en-IN support (currency/parsing examples for INR).
+
+CI scripts (npm test, android build, ios build instructions).
+
+API specification (required)
+
+POST /api/v1/devices/register — body {device_id, name} → returns {device_key}.
+
+POST /api/v1/messages/import — Headers: X-DEVICE-KEY: <device_key> or Authorization: Bearer <JWT>; Body: [{ device_id, message_id, timestamp, raw_text, parsed }] → Response { imported: n, duplicates: m, errors: [...] }
+
+GET /api/v1/messages — query: from, to, bank, payee, category, page, limit → paginated list.
+
+PUT /api/v1/messages/:id — edit parsed fields (category/payee/etc).
+
+POST /api/v1/parse-templates — add/edit regex templates (admin).
+
+POST /api/v1/auth/login — user auth for dashboard.
+
+DELETE /api/v1/account — deletes all user data after confirmation.
+
+GET /api/v1/export?from=&to=&format=csv|json — export.
+
+Parsing & deduplication rules (must implement)
+
+Implement modular regex-based parser with per-bank templates and a fallback heuristic parser.
+
+Provide template manager (editable via API/UI).
+
+Core regex samples to embed in code/templates:
+
+Amount: (?:(?:Rs\.?|INR|₹)\s?)([0-9,]+(?:\.[0-9]{1,2})?)
+
+Debit keywords: \b(debit(?:ed)?|payment|paid|spent|withdrawn|debited|purchase|txn\.?)\b
+
+Credit keywords: \b(credited|deposited|cashback|refund)\b
+
+Account mask: (?:A/c|a/c|Acct|account|a/c no|account no)[^\d]*([Xx#*]{2,}\d{3,4}|\d{4})
+
+Payee heuristics: capture token after to|by|at|merchant|via|paid to|paid up to punctuation.
+
+Timestamp heuristics: support dd[-/]MM[-/]yyyy, dd-MMM-yyyy, yyyy-MM-dd, relative words (today/yesterday) using device timezone.
+
+Deduplication fingerprint = SHA256(bank_name|account_mask|amount|date(ISO)|(payee or first100(raw_text))) — compute on-device and on-server. Reject duplicates and return counts.
+
+Sample SMS dataset (to include as test fixtures — include these 20+ samples in repo tests)
+
+Provide at least these 20 SMS examples (exact strings) and expected parsed JSON outputs in the test suite. (Include these precise strings in the test fixtures.)
+
+AXIS Bank: Rs. 2,350.00 debited from A/c XXXX1234 on 12-Dec-2025 at 14:32. Avl Bal: Rs. 18,765.50.
+
+HDFC: Your a/c XX3456 is credited with INR 5,000 by SBI NEFT on 11/12/2025.
+
+PAYTM: You have paid ₹199 to Swiggy on 2025-12-10. Order ID: 12345
+
+ICICI: Rs 4,999.00 debited via card 1234. Merchant: AMAZON IN
+
+SBI: Rs.5000 withdrawn from ATM A/c XXXX9876 on 09-12-2025.
+
+PhonePe: Your payment of INR 1200 to Flipkart was successful on 08-12-2025.
+
+AXIS: INR 2,000 credited to A/c XX4321 via UPI from PAYTM.
+
+CREDITCARD: Your card ending 3456 is charged INR 7,499 at ZARA on 06/12/2025.
+
+Kotak: Payment of Rs.350 made to BPCL on 05-Dec-2025 via UPI.
+
+AMEX: Rs 12,345.67 debited on 01/12/2025 at AMAZON INDIA.
+
+UPI: txn ID 0A1B paid ₹250 to 'TAXI SERVICE' on 30-11-2025.
+
+BANK ALERT: Your a/c no XXXX1111 credited with Rs.10000.
+
+NEFT: INR 50,000 credited by salary@company on 28/11/2025.
+
+PayU: ₹399 payment received for ORDER #54321 to ZOMATO.
+
+ICICI Bank: Rs. 150.00 debited for ATM withdrawal.
+
+SBI: Cashback of INR 25 credited to a/c XX2222.
+
+Google Pay: You paid ₹999 to NETFLIX on 20-11-2025.
+
+Axis Bank: Transaction of Rs 3,500 is debited from acct XXXX7777 via card.
+
+PNB: Your a/c XX9988 is debited with INR 2,200 for BILL PAYMENT to BESCOM.
+
+BHIM UPI: Payment of Rs.45 to MOBILE RECHARGE SUCCESSFUL on 18-11-2025.
+
+(Tests should assert parsed amount, currency, bank_name (where available), account_mask, payee, transaction_type (debit|credit), timestamp ISO, balance if present, raw_text, and fingerprint.)
+
+Mobile app requirements (detailed)
+Android (Kotlin)
+
+Permission flow: show rationale modal on first run, request RECEIVE_SMS and READ_SMS runtime permissions. If denied, show clear instructions & fallback (export/import).
+
+BroadcastReceiver for incoming SMS that immediately parses and shows a local notification with a preview and "Upload / Dismiss" actions.
+
+Inbox importer: scan last N (configurable, e.g., 1000) messages with explicit user consent; show preview, allow bulk select/deselect, then upload.
+
+Local preview & edit screen for parsed results before upload (allow corrections to payee/category/timestamp).
+
+Settings: backend URL, device name, device_key management, sync toggle (auto/manual), privacy toggle (mask/unmask before upload).
+
+Local DB (Room) for offline queue and retry mechanics.
+
+Unit tests for parser module.
+
+Implement lightweight on-device dedupe.
+
+iOS (Swift + SwiftUI)
+
+Explain iOS limitation: cannot auto-read SMS inbox. Provide Share Extension to accept selected SMS text(s) from Messages app or other apps via share sheet.
+
+In-app manual paste/import screen for users to paste or upload exported .txt/.csv SMS export.
+
+Share Extension should pass messages to main app; main app shows preview and allows corrections then upload.
+
+Local DB (CoreData) for queued uploads and offline mode.
+
+Unit tests for parser module.
+
+Web backend requirements (Node.js + Express)
+
+Endpoint implementations as specified above.
+
+Device registration and API key issuance. Keys hashed in DB.
+
+Validation, deduplication, rate limiting, and logging (no raw sensitive logs).
+
+Storage schema: transactions table, devices table, users table, parse_templates table, payee_category table.
+
+Masking functions: default show only last 4 digits of account masks in UI and DB view.
+
+Admin UI or endpoints to manage parsing templates.
+
+Export endpoints (CSV, JSON) and scheduled export job (optional).
+
+Deploy instructions: one-click Replit deploy with environment var examples and seed templates.
+
+Tests: integration tests for import endpoint using test dataset.
+
+Frontend (React) requirements
+
+Login (email) / demo mode (no login).
+
+Dashboard: totals, charts (expenses by category, by bank, by payee), date filters.
+
+Transactions table with pagination, search, filters, inline edit.
+
+Payee management: merge payees, set default category, rename.
+
+Device management: list registered devices, revoke device key.
+
+Account deletion flow with confirmation.
+
+Export CSV/JSON and monthly PDF statement generation (PDF optional).
+
+Accessible UI; responsive for mobile and desktop.
+
+Security & privacy checklist (must implement)
+
+HTTPS enforced (Replit should use TLS).
+
+Device keys required for import; rate limit per device.
+
+Data retention policy setting in UI; default 1 year.
+
+Data deletion endpoint and UI.
+
+Mask account numbers by default; full number only stored after explicit consent and visible only in user's account settings.
+
+Option for "Local-only" mode (no cloud sync) where everything stays on device.
+
+Biometric lock option in mobile apps.
+
+Logs must not contain full unmasked SMS by default.
+
+Tests & quality
+
+Parser unit tests covering 20+ sample SMS and edge cases (no amount present, multiple numbers, multiple currencies).
+
+Integration tests for POST /api/v1/messages/import including dedupe logic.
+
+E2E happy path script (import SMS on Android emulator -> upload -> show in dashboard -> edit -> export).
+
+Linting, Prettier formatting, and CI scripts (npm test, npm lint).
+
+Dev & build deliverables (explicit)
+
+Repositories or folders:
+
+/android-app — Kotlin project, README, APK build script.
+
+/ios-app — Swift project, README, instructions for TestFlight/AdHoc.
+
+/backend — Node.js Express app, README, DB migrations, seed templates, tests.
+
+/frontend — React app, README, build script.
+
+/tests — shared test fixtures (sample SMS), parser test harness.
+
+/docs — privacy & consent copy, onboarding copy for apps, sample regex documentation.
+
+Single master README.md at project root explaining repo layout and one-click Replit deploy steps.
+
+Dockerfile for backend (optional) and a Replit replit.nix or run config that boots backend + frontend on Replit.
+
+Postman collection or OpenAPI spec for backend API.
+
+UX copy (must include)
+
+Permission rationale text for Android: short paragraph explaining why SMS access is needed, how data is used, and a “Do not upload” option.
+
+iOS onboarding text explaining Share Extension usage and clear step-by-step.
+
+Consent modal before first cloud upload showing what fields will be uploaded and masked by default.
+
+Acceptance criteria
+
+Android app can read incoming SMS (with permission), parse and upload at least 90% of the provided test SMS correctly (parser unit tests pass).
+
+iOS Share Extension collects and uploads messages; manual import works.
+
+Backend rejects duplicates and returns correct import counts.
+
+Frontend displays imported transactions and allows editing/categorising and export.
+
+All repos include README with local dev, test and deploy instructions.
+
+Delivery format
+
+Provide a zipped repo or Git URLs for each component.
+
+Include SQL schema and seed templates.
+
+Provide signed APK and iOS build instructions (TestFlight or sample IPA if requested and signer credentials provided).
+
+Provide a short demo script and screenshots/GIFs for main user flows (import, review, edit, export).
+
+Extras (bonus, implement if time allows)
+
+ML auto-categorisation module (python microservice or in-backend) that retrains on corrected labels; provide model & training pipeline.
+
+Receipt OCR (camera) parser for receipts (Tesseract or ML-based).
+
+Push notifications for large transactions.
+
+Weekly or monthly email summary with charts.
+
+Developer note to generator: produce production-quality code with comments, a modular parser architecture, and clear separation of concerns. Prioritize privacy and testability. If any third-party services/APIs are used, enumerate them and prefer open-source/local-first approaches where possible.
+
+End of prompt — generate the complete project (code + tests + README + deploy steps) according to the above specification.
